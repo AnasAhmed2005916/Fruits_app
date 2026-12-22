@@ -7,9 +7,7 @@ import 'package:firebase_course/core/services/shared_preferences_singleton.dart'
 import 'package:firebase_course/core/utils/app_colors.dart';
 import 'package:firebase_course/features/splash/presentation/views/splash_view.dart';
 import 'package:firebase_course/firebase_options.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:device_preview/device_preview.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -28,10 +26,7 @@ void main() async {
       supportedLocales: const [Locale('en'), Locale('ar')],
       path: 'assets/translations',
       fallbackLocale: const Locale('en'),
-      child: DevicePreview(
-        enabled: !kReleaseMode,
-        builder: (context) => const FruitHub(),
-      ),
+      child: const FruitHub(),
     ),
   );
 }
@@ -49,19 +44,18 @@ class FruitHub extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primaryColor),
       ),
       supportedLocales: const [Locale('ar')],
-
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-
       onGenerateRoute: onGenerateRoute,
       initialRoute: SplashView.routeName,
     );
   }
 }
-/**
- * هبدأ فى فيديو 62 
+
+/**  
+ * هبدأ فى فيديو 89 
  * 
  */

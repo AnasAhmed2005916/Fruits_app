@@ -72,8 +72,9 @@ class _SigninViewBodyState extends State<SigninViewBody> {
                   if (formKey.currentState!.validate()) {
                     formKey.currentState!.save();
 
+                    debugPrint('Email: ${email.trim()}');
                     context.read<SignInCubit>().signInWithEmailAndPassword(
-                      email,
+                      email.trim(),
                       password,
                     );
                   }

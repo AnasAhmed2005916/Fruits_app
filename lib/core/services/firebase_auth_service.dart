@@ -6,6 +6,10 @@ class FirebaseAuthService {
   final FirebaseAuth _firebaseAuth = FirebaseAuth.instance;
   final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
 
+  Future deleteUser() async {
+    await _firebaseAuth.currentUser?.delete();
+  }
+
   Future<UserCredential> createUserWithEmailAndPassword({
     required String email,
     required String password,
@@ -32,7 +36,7 @@ class FirebaseAuthService {
   }) async {
     try {
       final credential = await _firebaseAuth.signInWithEmailAndPassword(
-        email: email,
+        email: email.trim(),
         password: password,
       );
 
@@ -107,6 +111,18 @@ class FirebaseAuthService {
 
       case 'operation-not-allowed':
         return 'هذه العملية غير مسموح بها حاليًا';
+
+      case 'email-already-exists':
+        return 'هذا البريد الإلكتروني مستخدم بالفعل';
+
+      case 'requires-recent-login':
+        return 'يرجى تسجيل الدخول مرة أخرى لتنفيذ هذه العملية';
+
+      case 'credential-already-in-use':
+        return 'بيانات تسجيل الدخول مرتبطة بحساب آخر';
+
+      case 'account-exists-with-different-credential':
+        return 'هذا البريد مرتبط بطريقة تسجيل دخول أخرى';
 
       default:
         return 'لقد حدث خطأ ما، الرجاء المحاولة مرة أخرى';

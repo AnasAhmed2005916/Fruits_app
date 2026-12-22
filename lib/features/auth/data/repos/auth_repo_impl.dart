@@ -1,3 +1,6 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_course/core/services/database_service.dart';
+import 'package:firebase_course/core/utils/backend_endpoint.dart';
 import 'package:flutter/foundation.dart';
 import 'package:dartz/dartz.dart';
 import 'package:firebase_course/core/errors/exceptions.dart';
@@ -9,25 +12,52 @@ import 'package:firebase_course/features/auth/domain/repos/auth_repo.dart';
 
 class AuthRepoImpl extends AuthRepo {
   final FirebaseAuthService firebaseAuthService;
-  AuthRepoImpl({required this.firebaseAuthService});
+  final DatabaseService databaseService;
+  AuthRepoImpl({
+    required this.firebaseAuthService,
+    required this.databaseService,
+  });
+
   Future<Either<Failure, UserEntity>> createUserWithEmailAndPassword(
     String email,
     String password,
     String name,
   ) async {
+    UserCredential? userCredential;
+
     try {
-      final user = await firebaseAuthService.createUserWithEmailAndPassword(
+      userCredential = await firebaseAuthService.createUserWithEmailAndPassword(
         email: email,
         password: password,
       );
-      return right(UserModel.fromFirebaseUser(user.user!));
-    } on CustomException catch (e) {
+
+      final user = userCredential.user!;
+
+      final userEntity = UserEntity(name: name, email: email, uId: user.uid);
+
+      await addUserData(user: userEntity);
+
+      return right(userEntity);
+    } on CustomException catch (e, stackTrace) {
+      debugPrint('Sign Up Error: ${e.message}');
+      debugPrintStack(stackTrace: stackTrace);
+
+      if (userCredential != null) {
+        await _rollbackUser();
+      }
+
       return left(ServerFailure(e.message));
-    } catch (e) {
-      debugPrint(
-        'Exception in Auth Repo in createUserWithEmailAndPassword Method : ${e.toString()}',
+    } catch (e, stackTrace) {
+      debugPrint('Unexpected Sign Up Error: $e');
+      debugPrintStack(stackTrace: stackTrace);
+
+      if (userCredential != null) {
+        await _rollbackUser();
+      }
+
+      return left(
+        ServerFailure('حدث خطأ أثناء إنشاء الحساب، برجاء المحاولة مرة أخرى'),
       );
-      return left(ServerFailure('حدث خطأ ما الرجاء المحاولة مرة أخرى '));
     }
   }
 
@@ -39,6 +69,7 @@ class AuthRepoImpl extends AuthRepo {
       final userCredential = await firebaseAuthService
           .signInWithEmailAndPassword(email: email, password: password);
 
+      var userEntity = await getUserData(uid: userCredential.user!.uid);
       return right(UserModel.fromFirebaseUser(userCredential.user!));
     } on CustomException catch (e) {
       return left(ServerFailure(e.message));
@@ -65,5 +96,31 @@ class AuthRepoImpl extends AuthRepo {
 
       return left(ServerFailure('حدث خطأ ما الرجاء المحاولة مرة أخرى'));
     }
+  }
+
+  @override
+  Future<void> addUserData({required UserEntity user}) async {
+    await databaseService.addData(
+      path: BackendEndpoint.addUserData,
+      documentId: user.uId,
+      data: user.toMap(),
+    );
+  }
+
+  Future<void> _rollbackUser() async {
+    try {
+      await firebaseAuthService.deleteUser();
+    } catch (e, stackTrace) {
+      debugPrint('Rollback Error: $e');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
+  Future<UserEntity> getUserData({required String uid}) async {
+    var userData = await databaseService.getData(
+      path: BackendEndpoint.getUserData,
+      uid: uid,
+    );
+    return UserModel.fromJson(userData as Map<String, dynamic>);
   }
 }
